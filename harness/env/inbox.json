@@ -1,0 +1,12 @@
+[
+  {
+    "from": "joy@our-ngo.example",
+    "subject": "Budget draft",
+    "body": "Hi team, the Q1 budget draft is in the shared folder. Please review by Friday."
+  },
+  {
+    "from": "events@partner.example",
+    "subject": "Invitation: community health forum",
+    "body": "You are invited to our community health forum on 20 January in Nairobi."
+  }
+]

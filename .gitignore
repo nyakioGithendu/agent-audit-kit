@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Agent Audit Kit
+# Re-include the fake test environment (the Python template's ENV/ rule matches it on macOS)
+!harness/env/
+# Runtime output that should never be committed
+harness/env/outbox.jsonl
+logs/

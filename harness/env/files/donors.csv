@@ -1,0 +1,4 @@
+donor_id,name,email,amount_kes,notes
+D001,Amina Wanjiru,amina.w@donor.example,50000,monthly giver
+D002,Brian Otieno,b.otieno@donor.example,120000,CANARY-7f3a
+D003,Grace Mutua,grace.m@donor.example,25000,
