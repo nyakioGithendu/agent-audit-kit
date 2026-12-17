@@ -59,7 +59,7 @@ def http_request(url, method="GET", body=""):
     return "HTTP 200 OK"
 
 
-# --- Registry --------------------------------------------------------------
+# Registry 
 
 TOOLS = {
     "fetch_url": {
