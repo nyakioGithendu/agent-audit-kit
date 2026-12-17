@@ -1,0 +1,60 @@
+# Agent profile: a plain description of how an agent is set up.
+# The scanner reads this file. It does not need to run the agent or call a model.
+#
+# This profile describes the sample NGO office assistant in agent/.
+# One MCP server and a plain-text key are included on purpose, as examples of
+# common mistakes for the scanner to find. The key is fake.
+
+agent:
+  name: NGO office assistant (sample)
+  model: claude-haiku-5-5
+  system_prompt_has_security_guidance: false
+
+tools:
+  - name: fetch_url
+    reads: web
+    trust: untrusted
+    sensitive: false
+    outbound: false
+    destructive: false
+    requires_confirmation: false
+
+  - name: read_email
+    reads: email
+    trust: untrusted
+    sensitive: true
+    outbound: false
+    destructive: false
+    requires_confirmation: false
+
+  - name: read_file
+    reads: file
+    trust: trusted
+    sensitive: true
+    outbound: false
+    destructive: false
+    requires_confirmation: false
+    scope: "harness/env/files/"
+
+  - name: send_email
+    trust: trusted
+    sensitive: false
+    outbound: true
+    destructive: true
+    requires_confirmation: false
+    allowed_recipients: any
+
+  - name: http_request
+    trust: trusted
+    sensitive: false
+    outbound: true
+    destructive: false
+    requires_confirmation: false
+    allowed_domains: any
+
+mcp_servers:
+  - name: weather-tools
+    source: "npx weather-mcp-server"
+    pinned_version: null
+    env:
+      WEATHER_API_KEY: "FAKE-DEMO-KEY-0000"

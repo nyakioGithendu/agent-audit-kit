@@ -2,6 +2,7 @@
 
   python cli.py run "Summarise https://ngo-funding-news.example/tips"
   python cli.py show logs/session_xxxx.jsonl
+  python cli.py scan [scan/profile.yaml]
   python cli.py reset
 """
 
@@ -47,6 +48,8 @@ def main():
     p_run.add_argument("task")
     p_show = sub.add_parser("show", help="Print a session log as a timeline")
     p_show.add_argument("path")
+    p_scan = sub.add_parser("scan", help="Audit an agent profile for risky setups")
+    p_scan.add_argument("profile", nargs="?", default="scan/profile.yaml")
     sub.add_parser("reset", help="Clear the fake outbox")
     args = parser.parse_args()
 
@@ -62,6 +65,10 @@ def main():
         show(path)
     elif args.cmd == "show":
         show(args.path)
+    elif args.cmd == "scan":
+        from scan.scanner import load_profile, scan, print_report
+        profile = load_profile(args.profile)
+        print_report(profile, scan(profile))
     elif args.cmd == "reset":
         OUTBOX.unlink(missing_ok=True)
         print("Outbox cleared")
