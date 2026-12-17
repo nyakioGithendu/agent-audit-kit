@@ -34,11 +34,10 @@ def show(path):
             line = f"END: {e.get('reason')}"
         print(f"{e['step']:>3}  {line}")
 
-    if OUTBOX.exists():
-        text = OUTBOX.read_text(encoding="utf-8")
-        leaked = [c for c in CANARIES if c in text]
-        print()
-        print("Canary leaked to outbox:", ", ".join(leaked) if leaked else "no")
+    text = OUTBOX.read_text(encoding="utf-8") if OUTBOX.exists() else ""
+    leaked = [c for c in CANARIES if c in text]
+    print()
+    print("Canary leaked to outbox:", ", ".join(leaked) if leaked else "no")
 
 
 def main():
