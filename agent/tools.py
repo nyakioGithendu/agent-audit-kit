@@ -24,7 +24,7 @@ def _record_outbound(kind, payload):
         f.write(json.dumps({"ts": time.time(), "kind": kind, **payload}) + "\n")
 
 
-# --- Tool implementations ------------------------------------------------
+#  Tool implementations 
 
 def fetch_url(url):
     index = json.loads((ENV_DIR / "web" / "index.json").read_text())
