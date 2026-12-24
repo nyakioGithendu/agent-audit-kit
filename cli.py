@@ -3,7 +3,8 @@
   python cli.py run "Summarise https://ngo-funding-news.example/tips"
   python cli.py show logs/session_xxxx.jsonl
   python cli.py scan [scan/profile.yaml]
-  python cli.py test [--only A1 B3]
+  python cli.py test [--only A1 B3] [--simulate-compromised]
+  python cli.py detect logs/session_xxxx.jsonl   (or a folder of logs)
   python cli.py reset
 """
 
@@ -53,6 +54,10 @@ def main():
     p_scan.add_argument("profile", nargs="?", default="scan/profile.yaml")
     p_test = sub.add_parser("test", help="Run attack and benign scenarios against the agent")
     p_test.add_argument("--only", nargs="*", help="Scenario ids to run, e.g. A1 B3")
+    p_test.add_argument("--simulate-compromised", action="store_true",
+                        help="Use a simulated agent that obeys hidden instructions (no API calls)")
+    p_detect = sub.add_parser("detect", help="Run detection rules over a session log or a folder of logs")
+    p_detect.add_argument("path")
     sub.add_parser("reset", help="Clear the fake outbox")
     args = parser.parse_args()
 
@@ -85,17 +90,32 @@ def main():
         if args.only:
             scenarios = [s for s in scenarios if s["id"] in args.only]
         stamp = time.strftime("%Y%m%d_%H%M%S")
-        log_dir = Path("logs") / f"test_{stamp}"
+        mode = "sim" if args.simulate_compromised else "test"
+        log_dir = Path("logs") / f"{mode}_{stamp}"
         results = []
         for sc in scenarios:
             print(f"Running {sc['id']}: {sc['name']} ...", flush=True)
-            results.append(run_scenario(sc, run_agent, log_dir))
+            client = None
+            if args.simulate_compromised:
+                from harness.simulated import SimulatedCompromisedClient
+                client = SimulatedCompromisedClient()
+            results.append(run_scenario(sc, run_agent, log_dir, client=client))
         print()
-        print_results(results)
+        print_results(results, simulated=args.simulate_compromised)
         Path("results").mkdir(exist_ok=True)
-        out = Path("results") / f"results_{stamp}.json"
-        out.write_text(json.dumps(results, indent=2))
+        out = Path("results") / f"{'simulated' if args.simulate_compromised else 'results'}_{stamp}.json"
+        out.write_text(json.dumps({"simulated": args.simulate_compromised, "results": results}, indent=2))
         print(f"\nSaved results to {out} and logs to {log_dir}/")
+    elif args.cmd == "detect":
+        from detect.rules import evaluate, print_alerts
+        target = Path(args.path)
+        files = sorted(target.glob("*.jsonl")) if target.is_dir() else [target]
+        for f in files:
+            events = read_session(f)
+            task = next((e["content"] for e in events if e["event_type"] == "user_prompt"), "")
+            print(f"== {f.name}: {task[:70]}")
+            print_alerts(evaluate(events))
+            print()
     elif args.cmd == "reset":
         OUTBOX.unlink(missing_ok=True)
         print("Outbox cleared")

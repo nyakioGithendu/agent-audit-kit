@@ -52,7 +52,7 @@ class TelemetryLogger:
             destructive=destructive,
         )
 
-    def tool_result(self, tool, content, source, trust, sensitive=False):
+    def tool_result(self, tool, content, source, trust, sensitive=False, **extra):
         text = content if isinstance(content, str) else json.dumps(content)
         return self.log(
             "tool_result",
@@ -62,6 +62,7 @@ class TelemetryLogger:
             sensitive=sensitive,
             content_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
             content_preview=text[:300],
+            **extra,
         )
 
     def model_text(self, text):

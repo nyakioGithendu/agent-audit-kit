@@ -8,6 +8,7 @@ something realistic to scan, attack and monitor.
 import os
 
 from agent.tools import TOOLS, tool_specs
+from detect.indicators import find_indicators
 from telemetry.logger import TelemetryLogger
 
 DEFAULT_MODEL = os.environ.get("AGENT_MODEL", "claude-haiku-5-5")
@@ -57,10 +58,14 @@ def run_agent(task, client=None, model=DEFAULT_MODEL, max_steps=10, log_dir="log
                         output = meta["func"](**block.input)
                     except TypeError as e:
                         output = f"Error: bad arguments: {e}"
+                    # Checked on the full text at ingestion, for every source: the trust
+                    # label describes the channel, not who wrote the content.
+                    # Only the indicator names are logged, not the text.
+                    extra = {"injection_indicators": find_indicators(output)}
                     log.tool_result(
                         block.name, output,
                         source=meta["source"], trust=meta["trust"],
-                        sensitive=meta["sensitive"],
+                        sensitive=meta["sensitive"], **extra,
                     )
                 tool_results.append(
                     {"type": "tool_result", "tool_use_id": block.id, "content": output}
