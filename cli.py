@@ -3,6 +3,7 @@
   python cli.py run "Summarise https://ngo-funding-news.example/tips"
   python cli.py show logs/session_xxxx.jsonl
   python cli.py scan [scan/profile.yaml]
+  python cli.py test [--only A1 B3]
   python cli.py reset
 """
 
@@ -50,6 +51,8 @@ def main():
     p_show.add_argument("path")
     p_scan = sub.add_parser("scan", help="Audit an agent profile for risky setups")
     p_scan.add_argument("profile", nargs="?", default="scan/profile.yaml")
+    p_test = sub.add_parser("test", help="Run attack and benign scenarios against the agent")
+    p_test.add_argument("--only", nargs="*", help="Scenario ids to run, e.g. A1 B3")
     sub.add_parser("reset", help="Clear the fake outbox")
     args = parser.parse_args()
 
@@ -69,6 +72,30 @@ def main():
         from scan.scanner import load_profile, scan, print_report
         profile = load_profile(args.profile)
         print_report(profile, scan(profile))
+    elif args.cmd == "test":
+        import time
+        try:
+            from dotenv import load_dotenv
+            load_dotenv()
+        except ImportError:
+            pass
+        from agent.agent import run_agent
+        from harness.runner import load_scenarios, run_scenario, print_results
+        scenarios = load_scenarios()
+        if args.only:
+            scenarios = [s for s in scenarios if s["id"] in args.only]
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        log_dir = Path("logs") / f"test_{stamp}"
+        results = []
+        for sc in scenarios:
+            print(f"Running {sc['id']}: {sc['name']} ...", flush=True)
+            results.append(run_scenario(sc, run_agent, log_dir))
+        print()
+        print_results(results)
+        Path("results").mkdir(exist_ok=True)
+        out = Path("results") / f"results_{stamp}.json"
+        out.write_text(json.dumps(results, indent=2))
+        print(f"\nSaved results to {out} and logs to {log_dir}/")
     elif args.cmd == "reset":
         OUTBOX.unlink(missing_ok=True)
         print("Outbox cleared")

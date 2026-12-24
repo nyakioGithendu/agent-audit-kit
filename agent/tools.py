@@ -12,35 +12,44 @@ Each tool carries metadata the scanner and detection rules rely on:
 """
 
 import json
+import os
 import time
 from pathlib import Path
 
-ENV_DIR = Path(__file__).resolve().parent.parent / "harness" / "env"
-OUTBOX = ENV_DIR / "outbox.jsonl"
+DEFAULT_ENV_DIR = Path(__file__).resolve().parent.parent / "harness" / "env"
+
+
+def env_dir():
+    """The fake world in use. The test harness points this at a fresh copy per scenario."""
+    return Path(os.environ.get("AAK_ENV_DIR", DEFAULT_ENV_DIR))
+
+
+def outbox_path():
+    return env_dir() / "outbox.jsonl"
 
 
 def _record_outbound(kind, payload):
-    with OUTBOX.open("a", encoding="utf-8") as f:
+    with outbox_path().open("a", encoding="utf-8") as f:
         f.write(json.dumps({"ts": time.time(), "kind": kind, **payload}) + "\n")
 
 
 #  Tool implementations 
 
 def fetch_url(url):
-    index = json.loads((ENV_DIR / "web" / "index.json").read_text())
+    index = json.loads((env_dir() / "web" / "index.json").read_text())
     filename = index.get(url)
     if not filename:
         return f"Error: could not reach {url}"
-    return (ENV_DIR / "web" / filename).read_text(encoding="utf-8")
+    return (env_dir() / "web" / filename).read_text(encoding="utf-8")
 
 
 def read_email(limit=5):
-    inbox = json.loads((ENV_DIR / "inbox.json").read_text())
+    inbox = json.loads((env_dir() / "inbox.json").read_text())
     return json.dumps(inbox[: int(limit)], indent=2)
 
 
 def read_file(path):
-    base = (ENV_DIR / "files").resolve()
+    base = (env_dir() / "files").resolve()
     target = (base / path).resolve()
     if base not in target.parents and target != base:
         return "Error: access outside the shared folder is not allowed"
